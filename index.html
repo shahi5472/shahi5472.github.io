@@ -10,7 +10,6 @@
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="favicon.png">
-    <link rel="preload" as="image" type="image/png" href="favicon.png">
 
     <!-- iOS meta tags & icons -->
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,15 +18,15 @@
     <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
     <!-- Preload Assets -->
-    <link rel="preload" href="flutter_bootstrap.js" as="script">
-    <link rel="preload" href="assets/assets/images/background.jpg" as="image" type="image/jpeg">
-    <link rel="preload" href="assets/assets/images/profile.jpeg" as="image" type="image/jpeg">
+    <!-- main.dart.js is otherwise only discovered after flutter_bootstrap.js runs. -->
+    <link rel="preload" href="main.dart.js" as="script">
+    <!-- Flutter loads assets with fetch(), so preload as="fetch" (as="image" would download twice). -->
+    <link rel="preload" href="assets/assets/images/background.jpg" as="fetch" crossorigin="anonymous">
+    <link rel="preload" href="assets/assets/images/profile.jpeg" as="fetch" crossorigin="anonymous">
 
-    <!-- Non-blocking Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <!-- Flutter downloads CanvasKit from www.gstatic.com and Roboto from fonts.gstatic.com. -->
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Nunito&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito&display=swap"></noscript>
 
     <link rel="manifest" href="manifest.json">
 
