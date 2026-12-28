@@ -1,0 +1,25 @@
+# Apache config for smshahi.xyz (Namecheap). Static hosts ignore this file.
+RewriteEngine On
+RewriteBase /
+
+# One canonical host: https://smshahi.xyz (keep ACME challenges reachable).
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteCond %{HTTP_HOST} ^www\.smshahi\.xyz$ [NC,OR]
+RewriteCond %{HTTPS} off
+RewriteRule ^(.*)$ https://smshahi.xyz/$1 [R=301,L]
+
+# Live sitemap and server-rendered SEO for blog pages.
+RewriteRule ^sitemap\.xml$ sitemap.php [L]
+RewriteRule ^blog/?$ blog.php [L,QSA]
+RewriteRule ^blog/([a-z0-9-]+)/?$ blog.php?slug=$1 [L,QSA]
+
+# Everything else that isn't a real file goes to the Flutter app.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]
+
+# Flutter keeps the same file names across builds, so the app's code must be
+# revalidated on every load (cheap 304s) or visitors keep running an old build.
+<FilesMatch "\.(html|js|mjs|wasm|json|txt|php)$">
+    Header set Cache-Control "no-cache"
+</FilesMatch>

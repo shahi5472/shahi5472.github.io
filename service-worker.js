@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flutter-app-cache-v3';
+const CACHE_NAME = 'flutter-app-cache-v4';
 const CACHE_ASSETS = [
     '/',
     '/index.html',
@@ -35,19 +35,26 @@ self.addEventListener('activate', (event) => {
     return self.clients.claim();
 });
 
+// Flutter reuses the same file names (main.dart.js, flutter_bootstrap.js, ...)
+// in every build, so the browser's HTTP cache can keep serving an old app
+// after a deploy. Everything except the precached images is revalidated with
+// the server ('no-cache'), which costs a 304 when nothing changed.
+const PRECACHED_STATIC = new Set(CACHE_ASSETS.filter((path) => /\.(png|jpe?g)$/.test(path)));
+
 // Fetch: network-first for pages (so new deploys show up immediately),
-// cache-first for the precached static assets, network-only for the rest.
+// cache-first for the precached images, revalidated network for the rest.
 self.addEventListener('fetch', (event) => {
-    if (!event.request.url.startsWith(self.location.origin)) return;
+    if (event.request.method !== 'GET' || !event.request.url.startsWith(self.location.origin)) return;
     if (event.request.mode === 'navigate') {
         event.respondWith(
-            fetch(event.request).catch(() => caches.match('/index.html'))
+            fetch(event.request, {cache: 'no-cache'}).catch(() => caches.match('/index.html'))
         );
         return;
     }
-    event.respondWith(
-        caches.match(event.request).then((cachedResponse) => {
-            return cachedResponse || fetch(event.request);
-        })
-    );
+    const path = new URL(event.request.url).pathname;
+    if (PRECACHED_STATIC.has(path)) {
+        event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request)));
+        return;
+    }
+    event.respondWith(fetch(event.request, {cache: 'no-cache'}));
 });
