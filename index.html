@@ -105,6 +105,35 @@
   })();
 </script>
 
+<!-- Blog API prefetch: the API takes ~1s per request, so start the blog list
+     requests now instead of after Flutter boots and loads the blog library.
+     BlogApiService (lib/services/blog_prefetch.dart) picks the responses up
+     by URL, which must match what BlogApiService builds. -->
+<script>
+  (function() {
+    var api = 'https://pb.smshahi.xyz/api/v1';
+    var listUrl = api + '/blogs?page=1&per_page=9&sort_by=newest';
+    window.__blogPrefetch = {};
+    window.blogPrefetch = function() {
+      [listUrl, api + '/categories', api + '/tags'].forEach(function(url) {
+        if (window.__blogPrefetch[url]) return;
+        window.__blogPrefetch[url] = fetch(url, {headers: {'Accept': 'application/json'}}).then(function(r) {
+          return r.text().then(function(body) { return {status: r.status, body: body}; });
+        });
+        // Unused failures are handled by BlogApiService falling back to its own request.
+        window.__blogPrefetch[url].catch(function() {});
+        // Warm the HTTP cache with the first row of covers so they are ready when Flutter draws the cards.
+        if (url === listUrl) window.__blogPrefetch[url].then(function(res) {
+          JSON.parse(res.body).data.data.slice(0, 3).forEach(function(post) {
+            if (post.cover_image) fetch(post.cover_image).catch(function() {});
+          });
+        }).catch(function() {});
+      });
+    };
+    if (/^\/blog\/?$/.test(window.location.pathname) && !window.location.search) window.blogPrefetch();
+  })();
+</script>
+
 <!-- Flutter Bootstrap -->
 <script src="flutter_bootstrap.js" async></script>
 
