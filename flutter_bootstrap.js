@@ -35,8 +35,10 @@ if (!window._flutter) {
 }
 _flutter.buildConfig = {"engineRevision":"a10d8ac38de835021c8d2f920dbf50a920ccc030","builds":[{"compileTarget":"dart2wasm","renderer":"skwasm","mainWasmPath":"main.dart.wasm","jsSupportRuntimePath":"main.dart.mjs"},{"compileTarget":"dart2js","renderer":"canvaskit","mainJsPath":"main.dart.js"}]};
 
-_flutter.loader.load({
-  serviceWorkerSettings: {
-    serviceWorkerVersion: "1056535629" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */
-  }
-});
+
+// No serviceWorkerSettings on purpose: Flutter's own flutter_service_worker.js
+// is now a kill switch that unregisters itself and reloads every open tab.
+// It shares the '/' scope with our service-worker.js (registered in
+// index.html), so each new tab would replace one with the other and reload
+// all tabs, leaving them stuck on the loader.
+_flutter.loader.load();
