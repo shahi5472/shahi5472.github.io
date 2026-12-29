@@ -114,23 +114,37 @@
     var api = 'https://pb.smshahi.xyz/api/v1';
     var listUrl = api + '/blogs?page=1&per_page=9&sort_by=newest';
     window.__blogPrefetch = {};
-    window.blogPrefetch = function() {
-      [listUrl, api + '/categories', api + '/tags'].forEach(function(url) {
-        if (window.__blogPrefetch[url]) return;
+    function prefetch(url) {
+      if (!window.__blogPrefetch[url]) {
         window.__blogPrefetch[url] = fetch(url, {headers: {'Accept': 'application/json'}}).then(function(r) {
           return r.text().then(function(body) { return {status: r.status, body: body}; });
         });
         // Unused failures are handled by BlogApiService falling back to its own request.
         window.__blogPrefetch[url].catch(function() {});
-        // Warm the HTTP cache with the first row of covers so they are ready when Flutter draws the cards.
-        if (url === listUrl) window.__blogPrefetch[url].then(function(res) {
-          JSON.parse(res.body).data.data.slice(0, 3).forEach(function(post) {
-            if (post.cover_image) fetch(post.cover_image).catch(function() {});
-          });
-        }).catch(function() {});
-      });
+      }
+      return window.__blogPrefetch[url];
+    }
+    // Warms the HTTP cache with cover images so they are ready when Flutter draws them.
+    function warmCovers(promise, pick) {
+      promise.then(function(res) {
+        pick(JSON.parse(res.body).data).forEach(function(post) {
+          if (post && post.cover_image) fetch(post.cover_image).catch(function() {});
+        });
+      }).catch(function() {});
+    }
+    window.blogPrefetch = function() {
+      var fresh = !window.__blogPrefetch[listUrl];
+      [listUrl, api + '/categories', api + '/tags'].forEach(prefetch);
+      if (fresh) warmCovers(window.__blogPrefetch[listUrl], function(data) { return data.data.slice(0, 3); });
     };
-    if (/^\/blog\/?$/.test(window.location.pathname) && !window.location.search) window.blogPrefetch();
+    var path = window.location.pathname;
+    if (/^\/blog\/?$/.test(path) && !window.location.search) window.blogPrefetch();
+    // A single post: the post (with its cover) and its related posts.
+    var post = /^\/blog\/([a-z0-9-]+)\/?$/.exec(path);
+    if (post) {
+      warmCovers(prefetch(api + '/blogs/' + post[1]), function(data) { return [data]; });
+      prefetch(api + '/blogs/' + post[1] + '/related');
+    }
   })();
 </script>
 
